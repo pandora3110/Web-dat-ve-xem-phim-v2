@@ -10,6 +10,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { PaymentModule } from './payment/payment.module';
 @Module({
   imports: [
     AuthModule,
@@ -19,6 +20,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     RedisModule,
     ShowtimesModule,
     AdminModule,
+    PaymentModule,
   ],
   providers: [
   { provide: APP_GUARD, useClass: JwtAuthGuard },

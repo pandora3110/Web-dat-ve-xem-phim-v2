@@ -218,8 +218,13 @@ export default function Home() {
     movieApi
       .getAll({ page, limit: 8, search })
       .then((data) => {
-        setMovies(data.data);
-        setTotalPages(data.totalPages);
+        setMovies(Array.isArray(data?.data) ? data.data : []);
+        setTotalPages(data?.totalPages || 1);
+      })
+      .catch((err) => {
+        console.error("Lỗi tải danh sách phim:", err);
+        setMovies([]);
+        setTotalPages(1);
       })
       .finally(() => setLoading(false));
   }, [page, search]);
@@ -234,7 +239,7 @@ export default function Home() {
     else navigate(`/booking/${id}`);
   };
 
-  const featuredMovie = movies[0] || null;
+  const featuredMovie = movies?.[0] || null;
 
   return (
     <div style={{ minHeight: "100vh", background: "#0d0d0d", color: "#f0f0f0" }}>
@@ -299,69 +304,69 @@ export default function Home() {
             />
           </div>
 
-   {user ? (
-  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-    <div style={{
-      width: 34,
-      height: 34,
-      borderRadius: "50%",
-      background: "#e50914",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontWeight: 700,
-      fontSize: 13,
-      color: "#fff",
-    }}>
-      {user.name?.[0]?.toUpperCase() || "U"}
-    </div>
+          {user ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{
+                width: 34,
+                height: 34,
+                borderRadius: "50%",
+                background: "#e50914",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: 700,
+                fontSize: 13,
+                color: "#fff",
+              }}>
+                {user.name?.[0]?.toUpperCase() || "U"}
+              </div>
 
-    {/* User info */}
-    <div style={{ display: "flex", flexDirection: "column" }}>
-      <span style={{ fontSize: 14, color: "rgba(255,255,255,0.8)" }}>
-        {user.name}
-      </span>
+              {/* User info */}
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span style={{ fontSize: 14, color: "rgba(255,255,255,0.8)" }}>
+                  {user.name}
+                </span>
 
-      <span
-        onClick={() => navigate("/history")}
-        style={{
-          fontSize: 12,
-          color: "#e50914",
-          cursor: "pointer",
-          marginTop: 2,
-        }}
-      >
-        Lịch sử đặt vé
-      </span>
-    </div>
+                <span
+                  onClick={() => navigate("/history")}
+                  style={{
+                    fontSize: 12,
+                    color: "#e50914",
+                    cursor: "pointer",
+                    marginTop: 2,
+                  }}
+                >
+                  Lịch sử đặt vé
+                </span>
+              </div>
 
-    <button
-      onClick={() => {
-        logout();
-        navigate("/login");
-      }}
-      style={{
-        padding: "6px 14px",
-        background: "transparent",
-        border: "1px solid rgba(255,255,255,0.2)",
-        color: "rgba(255,255,255,0.6)",
-        borderRadius: 6,
-        fontSize: 13,
-        cursor: "pointer",
-        transition: "all 0.2s",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = "#e50914";
-        e.currentTarget.style.color = "#e50914";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)";
-        e.currentTarget.style.color = "rgba(255,255,255,0.6)";
-      }}
-    >
-      Đăng xuất
-    </button>
-  </div>
+              <button
+                onClick={() => {
+                  logout();
+                  navigate("/login");
+                }}
+                style={{
+                  padding: "6px 14px",
+                  background: "transparent",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  color: "rgba(255,255,255,0.6)",
+                  borderRadius: 6,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "#e50914";
+                  e.currentTarget.style.color = "#e50914";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)";
+                  e.currentTarget.style.color = "rgba(255,255,255,0.6)";
+                }}
+              >
+                Đăng xuất
+              </button>
+            </div>
           ) : (
             <button
               onClick={() => navigate("/login")}

@@ -70,6 +70,7 @@ export default function SeatMap({ showtimeId }) {
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [showtime, setShowtime] = useState(null);
   const [seatLoadError, setSeatLoadError] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
   const [notification, setNotification] = useState(null); // { type: "success"|"error"|"warn", msg }
 
   const notify = (type, msg) => {
@@ -90,7 +91,9 @@ export default function SeatMap({ showtimeId }) {
       socket.connect();
     }
 
-    fetch(`${import.meta.env.VITE_API_URL}/showtimes/${showtimeId}`)
+    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+
+    fetch(`${apiUrl}/showtimes/${showtimeId}`)
       .then(r => { if (!r.ok) throw new Error("Không tải được suất chiếu"); return r.json(); })
       .then(data => { if (active) setShowtime(data); }).catch(() => {});
 
@@ -98,7 +101,7 @@ export default function SeatMap({ showtimeId }) {
     socket.on("connect", joinShowtime);
     if (socket.connected) joinShowtime();
 
-    fetch(`${import.meta.env.VITE_API_URL}/showtimes/${showtimeId}/seats`)
+    fetch(`${apiUrl}/showtimes/${showtimeId}/seats`)
       .then(r => { if (!r.ok) throw new Error("Không tải được ghế"); return r.json(); })
       .then(data => {
         if (!Array.isArray(data)) throw new Error("Dữ liệu ghế không hợp lệ");
@@ -131,12 +134,35 @@ export default function SeatMap({ showtimeId }) {
       setSelectedSeats(prev => prev.filter(id => !data.seatIds.includes(id)));
     };
 
-    const onBookingSuccess = data => {
-      notify("success", `Đặt vé thành công! Mã: #${String(data.bookingId).slice(-6).toUpperCase()} — Tổng: ${Number(data.totalPrice).toLocaleString()}đ`);
+   const onBookingSuccess = async data => {
       setSelectedSeats([]);
+      notify("success", `Đã tạo đơn #${data.bookingId}, đang chuyển sang cổng thanh toán VNPay...`);
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch(`${apiUrl}/payment/vnpay/create/${data.bookingId}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const paymentData = await res.json();
+        if (paymentData.paymentUrl) {
+          window.location.href = paymentData.paymentUrl;
+        } else {
+          setIsPaying(false);
+          notify("error", paymentData.message || "Không tạo được đường dẫn thanh toán VNPay!");
+        }
+      } catch (err) {
+        setIsPaying(false);
+        notify("error", "Lỗi kết nối tới server thanh toán!");
+      }
     };
 
-    const onBookingError = data => notify("error", data.message);
+    const onBookingError = data => {
+      setIsPaying(false);
+      notify("error", data.message);
+    };
     const onSeatError = data => {
       notify("warn", data.message);
       setSelectedSeats(prev => prev.filter(id => id !== data.seatId));
@@ -174,6 +200,7 @@ export default function SeatMap({ showtimeId }) {
 
   const datVe = () => {
     if (!selectedSeats.length) { notify("warn", "Vui lòng chọn ít nhất 1 ghế!"); return; }
+    setIsPaying(true);
     socket.emit("confirm_booking", { showtimeId: Number(showtimeId), seatIds: selectedSeats });
   };
 
@@ -380,20 +407,20 @@ export default function SeatMap({ showtimeId }) {
             )}
             <button
               onClick={datVe}
-              disabled={!selectedSeats.length}
+              disabled={!selectedSeats.length || isPaying}
               style={{
                 padding: "13px 28px",
-                background: selectedSeats.length ? "#e50914" : "#222",
-                color: selectedSeats.length ? "#fff" : "#555",
-                border: `1px solid ${selectedSeats.length ? "#e50914" : "#333"}`,
-                borderRadius: 10, cursor: selectedSeats.length ? "pointer" : "not-allowed",
+                background: selectedSeats.length && !isPaying ? "#e50914" : "#222",
+                color: selectedSeats.length && !isPaying ? "#fff" : "#555",
+                border: `1px solid ${selectedSeats.length && !isPaying ? "#e50914" : "#333"}`,
+                borderRadius: 10, cursor: selectedSeats.length && !isPaying ? "pointer" : "not-allowed",
                 fontWeight: 700, fontSize: 15, transition: "all 0.2s",
                 whiteSpace: "nowrap",
               }}
-              onMouseEnter={e => { if (selectedSeats.length) e.currentTarget.style.background = "#c40812"; }}
-              onMouseLeave={e => { if (selectedSeats.length) e.currentTarget.style.background = "#e50914"; }}
+              onMouseEnter={e => { if (selectedSeats.length && !isPaying) e.currentTarget.style.background = "#c40812"; }}
+              onMouseLeave={e => { if (selectedSeats.length && !isPaying) e.currentTarget.style.background = "#e50914"; }}
             >
-              🎟 Đặt {selectedSeats.length > 0 ? `${selectedSeats.length} ghế` : "vé"}
+              {isPaying ? "⏳ Đang chuyển VNPay..." : `🎟 Thanh toán ${selectedSeats.length > 0 ? `${selectedSeats.length} ghế` : "vé"}`}
             </button>
           </div>
         </div>

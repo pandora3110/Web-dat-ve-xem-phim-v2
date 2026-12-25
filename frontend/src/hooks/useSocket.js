@@ -1,9 +1,14 @@
 // src/hooks/useSocket.js
 import { io } from "socket.io-client";
 
-const socket = io(import.meta.env.VITE_SOCKET_URL, {
-  transports: ["websocket"],
-  autoConnect: false, //Không connect ngay — chỉ connect khi vào trang booking
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:3000";
+
+const socket = io(SOCKET_URL, {
+  transports: ["websocket", "polling"],
+  autoConnect: false, // Không connect ngay — chỉ connect khi vào trang booking
 });
 
 socket.on("auth_error", (data) => {
